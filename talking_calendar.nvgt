@@ -24,7 +24,7 @@
 #include "src/google_calendar.nvgt"
 #include "src/google_menu.nvgt"
 
-const string VERSION = "1.1.0";
+const string VERSION = "1.2.0";
 const string APP_NAME = "Talking Calendar";
 
 string g_folder;           // where this person's reminders and settings are kept
@@ -518,7 +518,7 @@ int day_menu(int dn) {
 		if (c == "add") add_reminder(dn);
 		else if (c == "p0" || c == "p1") {
 			Party@ p = ps[parse_int(c.substr(1))];
-			celebrate(p, speech_ms(p.hello), true);
+			celebrate(p, dn_year(dn), speech_ms(party_hello(p, dn_year(dn))), true);
 		}
 		else if (c == "goto") {
 			int to = pick_date(dn, "Go to");
@@ -552,7 +552,7 @@ void calendar_view(int start) {
 		touch_release_simulated_keys();
 		check_reminders(false);
 		if (waiting.length() > 0 && !party_on() && stay.elapsed >= stay_ms) {
-			party_start(waiting[0]);
+			party_start(waiting[0], dn_year(dn));
 			waiting.remove_at(0);
 		}
 		int was = dn;
@@ -657,7 +657,7 @@ void today_menu() {
 		if (c == "add") add_reminder(today);
 		else if (c == "p0" || c == "p1") {
 			Party@ p = ps[parse_int(c.substr(1))];
-			celebrate(p, speech_ms(p.hello), true);
+			celebrate(p, dn_year(today), speech_ms(party_hello(p, dn_year(today))), true);
 		}
 		else if (c == "tomorrow") day_menu(today + 1);
 		else if (c.substr(0, 1) == "r") reminder_menu(rs[parse_int(c.substr(1))]);
@@ -746,7 +746,7 @@ void holidays_menu() {
 			hm.add_item("Go back", "back");
 			string hc = run_menu(hm);
 			if (hc == "" || hc == "back") break;
-			if (hc == "party") celebrate(p, speech_ms(p.hello), true);
+			if (hc == "party") celebrate(p, dn_year(when), speech_ms(party_hello(p, dn_year(when))), true);
 			else if (hc == "remind") {
 				Reminder r;
 				r.text = h.name;
@@ -807,7 +807,7 @@ void help_menu() {
 		"This week reads the next 7 days, one day on each line. Enter opens a day.",
 		"Calendar: Left and Right move a day, Up and Down a week, Page Up and Page Down a month, Home goes to today. S says the whole day. A adds a reminder on that day. Enter opens a day.",
 		"Days with reminders ring a small bell as you move onto them. Holidays get a sparkle.",
-		"Holidays come to life on eleven days: fireworks on New Year's Day and the Fourth of July, hearts and Cupid's bow on Valentine's Day, a leprechaun on St. Patrick's Day, a jokester on April Fools' Day, the Easter Bunny, a mom on Mother's Day, a dad on Father's Day, a ghost, a vampire, a witch and a monster on Halloween, turkeys on Thanksgiving, and Santa Claus on Christmas.",
+		"Holidays come to life on eleven days: fireworks on New Year's Day, with the year in the sky and a voice that says it, fireworks on the Fourth of July, hearts and Cupid's bow on Valentine's Day, a leprechaun on St. Patrick's Day, a jokester on April Fools' Day, the Easter Bunny, a mom on Mother's Day, a dad on Father's Day, a ghost, a vampire, a witch and a monster on Halloween, turkeys on Thanksgiving, and Santa Claus on Christmas.",
 		"They come when you sign in on the holiday, and when you stop on that day in the calendar. Any arrow key, Enter or Escape goes on. To hear one any time, choose Holidays this year, then the holiday, then Celebrate. In Settings you can stop them from coming by themselves.",
 		"Add a reminder: choose the words, or type your own. Then pick the day, the time or all day, how often it repeats, and whether to warn you early.",
 		"Find a reminder: type a word, and hear every reminder with that word in it.",

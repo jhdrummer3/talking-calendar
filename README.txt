@@ -1,4 +1,4 @@
-Talking Calendar v1.1.0
+Talking Calendar v1.2.0
 A talking calendar and reminders, and nothing else to get in the way.
 It can merge your Google Calendar.
 For Windows, Linux and Sona, and Android.
@@ -18,7 +18,9 @@ WHAT IT DOES
 - Find a reminder: type a word and hear every reminder with it.
 - Holidays this year, with "Remind me every year".
 - Holidays come to life, with a sound and a picture:
-  New Year's Day and the Fourth of July: fireworks exploding.
+  New Year's Day: fireworks exploding. The last ones make the numbers of the
+  year in the sky, and a voice says Happy New Year and the year.
+  Fourth of July: fireworks exploding.
   Valentine's Day: hearts and Cupid's bow.
   St. Patrick's Day: a leprechaun shouts Happy St. Patrick's Day.
   April Fools' Day: a jokester yells April Fools.

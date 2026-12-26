@@ -47,6 +47,20 @@ void main() {
 	}
 	int all = 0;
 	for (int i = 0; i < 365; i++) all += parties_on(day_number(2027, 1, 1) + i).length();
+	bool voices = true;
+	for (int i = YEAR_VOICE_FIRST; i <= YEAR_VOICE_LAST; i++) {
+		if (!file_exists("../" + year_voice_file(i)) && !file_exists(year_voice_file(i))) voices = false;
+	}
+	check(voices, "a voice for every year from 2026 to 2050");
+	check(year_voice_file(2051).empty() && year_voice_file(2025).empty(), "other years are said by the screen reader");
+	check(party_hello(party_by_id("new_years_day"), 2027).find("2027") > 0 && party_hello(party_by_id("easter"), 2027) == party_by_id("easter").hello, "the year is told on New Year's Day");
+	bool dots = number_dots.length() == 10;
+	for (uint i = 0; i < number_dots.length(); i++) {
+		string[]@ rows = number_dots[i].split(" ");
+		if (rows.length() != 7) dots = false;
+		for (uint k = 0; k < rows.length(); k++) if (rows[k].length() != 5) dots = false;
+	}
+	check(dots, "ten numbers of 5 by 7 dots");
 	check(all == 11, "eleven days in 2027, no others");
 	check(parties_on(day_number(2029, 4, 1)).length() == 2, "Easter and April Fools' Day together in 2029");
 	// Reminders

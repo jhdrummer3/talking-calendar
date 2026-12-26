@@ -161,6 +161,17 @@ def independence_day():
     return fireworks(1776, rec("nijmegen", 76, 86), 0.7, s, 10.5)
 
 
+def year():
+    """Four rockets that burst into the four numbers of the year."""
+    m = Mix(4.6)
+    for i in range(4):
+        m.put(i * .6, rocket(.5), .3, -.7 + i * .45)
+        m.put(.5 + i * .6, burst(2.2, 60 - 5 * i), .55, -.7 + i * .45)
+        for j, n in enumerate((72, 76, 79, 84)):   # a bright sparkle, higher each time
+            m.put(.55 + i * .6 + j * .05, bell(note(n + (0, 2, 4, 5)[i] + 12), 1.4, 4), .13, -.7 + i * .45)
+    return m
+
+
 def valentines():
     m = Mix(7.2)
     for i in range(4):   # a heartbeat
@@ -337,8 +348,13 @@ def christmas():
     return m
 
 
-ALL = {f.__name__: f for f in (new_years_day, valentines, st_patricks, april_fools, easter, mothers_day, fathers_day, independence_day, halloween, thanksgiving, christmas)}
-for name in sys.argv[3:] or ALL:
+ALL = {f.__name__: f for f in (year, new_years_day, valentines, st_patricks, april_fools, easter, mothers_day, fathers_day, independence_day, halloween, thanksgiving, christmas)}
+YEARS = ["year_%d" % y for y in range(2026, 2051)]
+for name in sys.argv[3:] or list(ALL) + YEARS:
+    if name in YEARS:   # only a voice: the fireworks are in party_year.wav
+        m = Mix(6)
+        end = m.put(0, room(voice(name, 1.04), .5, .12), 1)
+        ALL[name] = lambda m=m: m
     b = ALL[name]().b
     k = np.flatnonzero(np.abs(b).max(1) > .004)
     b = b[:min(len(b), k[-1] + 2400)]

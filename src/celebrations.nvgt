@@ -37,6 +37,31 @@ Party@ party_by_id(const string&in id) {
 	return null;
 }
 
+// New Year's Day ends with the year in fireworks, and a voice that says it.
+// The voice knows these years; for others the screen reader says the year.
+const int YEAR_VOICE_FIRST = 2026;
+const int YEAR_VOICE_LAST = 2050;
+
+string year_voice_file(int year) {
+	if (year < YEAR_VOICE_FIRST || year > YEAR_VOICE_LAST) return "";
+	return "sounds/party_year_" + year + ".wav";
+}
+
+// What the screen reader says first.
+string party_hello(Party@ p, int year) {
+	if (p.id != "new_years_day") return p.hello;
+	return "Happy New Year! Here come the fireworks, and the year " + year + ".";
+}
+
+// The numbers as dots, 5 wide and 7 high.
+string[] number_dots = {
+	"01110 10001 10001 10001 10001 10001 01110", "00100 01100 00100 00100 00100 00100 01110",
+	"01110 10001 00001 00010 00100 01000 11111", "11111 00010 00100 00010 00001 10001 01110",
+	"00010 00110 01010 10010 11111 00010 00010", "11111 10000 11110 00001 00001 10001 01110",
+	"00110 01000 10000 11110 10001 10001 01110", "11111 00001 00010 00100 01000 01000 01000",
+	"01110 10001 10001 01110 10001 10001 01110", "01110 10001 10001 01111 00001 00010 01100"
+};
+
 // The celebrations on one day. Easter can be on April Fools' Day, so there
 // can be two.
 Party@[] parties_on(int dn) {

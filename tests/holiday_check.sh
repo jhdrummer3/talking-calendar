@@ -4,6 +4,7 @@
 # your screen, speakers or screen reader.
 # Run: tests/holiday_check.sh DATE HOLIDAY_ID "WORDS SAID FIRST" [DISPLAY_NUMBER]
 #   FAKETIME_LIB=.../libfaketime.so.1 is needed. KEEP_SOUND=file.wav keeps the recording.
+# YEAR=2027 also waits for the year on New Year's Day.
 # With WALK=1 it signs in the day before, then walks onto the holiday in the
 # calendar, opens Celebrate there, and tries the setting.
 set -u
@@ -44,12 +45,12 @@ k Return
 fail=0
 want() { grep -q "SAY: .*$1" "$LOG" && echo "ok: $1" || { echo "MISSING: $1"; fail=1; }; }
 if [ -z "${WALK:-}" ]; then
-  sleep 9; shot open; sleep "${LONG:-12}"
+  sleep 9; shot open; sleep "${LONG:-12}"; [ -n "${YEAR:-}" ] && { shot year; sleep 8; want "and the year $YEAR"; }
   want "$WORDS"; want "Today is"; want "Main menu"
-  grep -n "SAY" "$LOG" | grep -A1 "$WORDS" | grep -q "Today is" && echo "ok: the day is told after the celebration" || { echo "MISSING: order"; fail=1; }
+  grep -n "SAY" "$LOG" | grep -A2 "$WORDS" | grep -q "Today is" && echo "ok: the day is told after the celebration" || { echo "MISSING: order"; fail=1; }
 else
   sleep 3; k Down Down Return; sleep 2      # the calendar
-  k Right; sleep 6.5; shot calendar         # onto the holiday, and wait
+  k Right; sleep 6.5; [ -n "${YEAR:-}" ] && sleep 11; shot calendar         # onto the holiday, and wait
   k Left; sleep 0.5; k Right Return; sleep 1.5; shot day   # the day menu
   k Return; sleep 7; shot celebrate; k Escape; sleep 1.5
   want "Celebrate"; want "$WORDS"

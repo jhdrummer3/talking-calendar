@@ -27,6 +27,15 @@ LINES = {
     "santa": (870, 0.95, "Ho! Ho! Ho! Merry Christmas!"),
 }
 
+# Some years needed a few tries (other speeds, or no hyphen) until a listening
+# program understood them.
+# The year, for the New Year's fireworks: "Happy New Year! Twenty twenty-seven!"
+ONES = "zero one two three four five six seven eight nine".split()
+TENS = {2: "twenty", 3: "thirty", 4: "forty", 5: "fifty"}
+for y in range(2026, 2051):
+    t, o = y // 10 % 10, y % 10
+    LINES["year_%d" % y] = (510, 1.2, "Happy New Year! Twenty %s!" % (TENS[t] + ("-" + ONES[o] if o else "")))
+
 voice = PiperVoice.load(sys.argv[1])
 os.makedirs(sys.argv[2], exist_ok=True)
 for name, (who, slow, words) in LINES.items():
