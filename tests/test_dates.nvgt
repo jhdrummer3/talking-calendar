@@ -1,5 +1,6 @@
 // Checks the date math, holidays and reminders. Run: nvgt tests/test_dates.nvgt
 #include "../src/dates.nvgt"
+#include "../src/celebrations.nvgt"
 #include "../src/reminders.nvgt"
 int fails = 0;
 int checks = 0;
@@ -30,6 +31,24 @@ void main() {
 	check(h.id == "christmas_eve" && when == day_number(2026, 12, 24), "next holiday after Dec 21");
 	check(holidays_on(day_number(2026, 12, 25))[0].id == "christmas", "Christmas on Dec 25");
 	check(time_text(0) == "12 AM" && time_text(13 * 60 + 5) == "1:05 PM", "times");
+	// Celebrations
+	string[] days = {"new_years_day 2027 1 1", "valentines 2027 2 14", "st_patricks 2027 3 17", "easter 2027 3 28", "april_fools 2027 4 1", "mothers_day 2027 5 9",
+		"fathers_day 2027 6 20", "independence_day 2027 7 4", "halloween 2027 10 31", "thanksgiving 2027 11 25", "christmas 2027 12 25"};
+	check(days.length() == g_parties.length(), "eleven celebrations");
+	for (uint i = 0; i < days.length(); i++) {
+		string[]@ f = days[i].split(" ");
+		Party@[] ps = parties_on(day_number(parse_int(f[1]), parse_int(f[2]), parse_int(f[3])));
+		check(ps.length() == 1 && ps[0].id == f[0], "celebration on " + days[i]);
+		if (ps.length() == 1) {
+			check(file_exists("../" + ps[0].sound_file()) || file_exists(ps[0].sound_file()), "sound for " + f[0]);
+			check(ps[0].picture_file().empty() || file_exists("../" + ps[0].picture_file()) || file_exists(ps[0].picture_file()), "picture for " + f[0]);
+			check(@holiday_by_id(f[0]) != null, "holiday " + f[0]);
+		}
+	}
+	int all = 0;
+	for (int i = 0; i < 365; i++) all += parties_on(day_number(2027, 1, 1) + i).length();
+	check(all == 11, "eleven days in 2027, no others");
+	check(parties_on(day_number(2029, 4, 1)).length() == 2, "Easter and April Fools' Day together in 2029");
 	// Reminders
 	Reminder r;
 	r.start_dn = day_number(2027, 1, 31); r.repeat = REPEAT_MONTHLY; r.minutes = 8 * 60;

@@ -254,6 +254,10 @@ class Screen {
 			text(ls[i], 20, y, 0xFFE082);
 			y += 28;
 		}
+		if (party_on()) {
+			float ph = float(height) * 0.56;
+			draw_party(g_party_now, (float(width) - ph * 1.52) / 2.0, 80, ph * 1.52, ph);
+		}
 		win.present();
 	}
 

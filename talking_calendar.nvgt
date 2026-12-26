@@ -8,19 +8,23 @@
 
 #pragma asset "sounds"
 #pragma asset "fonts"
+#pragma asset "pictures"
 #pragma document "README.txt"
+#pragma document "CREDITS.txt"
 
 #include "menu.nvgt"
 #include "src/dates.nvgt"
+#include "src/celebrations.nvgt"
 #include "src/reminders.nvgt"
 #include "src/speech_touch.nvgt"
 #include "src/screen.nvgt"
 #include "src/sounds.nvgt"
+#include "src/celebrations_show.nvgt"
 #include "src/profiles.nvgt"
 #include "src/google_calendar.nvgt"
 #include "src/google_menu.nvgt"
 
-const string VERSION = "1.0.0";
+const string VERSION = "1.1.0";
 const string APP_NAME = "Talking Calendar";
 
 string g_folder;           // where this person's reminders and settings are kept
@@ -39,6 +43,7 @@ void load_settings() {
 	g_clock_24 = false;
 	g_allday_minutes = 540;
 	g_touch_mode = TOUCH_MODE_TAP;
+	g_party_auto = true;
 	if (!file_exists(settings_path())) return;
 	string[]@ lines = file_get_contents(settings_path()).split("\n");
 	for (uint i = 0; i < lines.length(); i++) {
@@ -50,6 +55,7 @@ void load_settings() {
 		if (k == "volume") g_volume = parse_int(v);
 		else if (k == "clock24") g_clock_24 = v == "1";
 		else if (k == "allday") g_allday_minutes = parse_int(v);
+		else if (k == "party") g_party_auto = v != "0";
 		else if (k == "touch_mode") g_touch_mode = parse_int(v);
 	}
 	if (g_volume < -30 || g_volume > 0) g_volume = 0;
@@ -58,7 +64,7 @@ void load_settings() {
 }
 
 void save_settings() {
-	file_put_contents(settings_path(), "volume=" + g_volume + "\nclock24=" + (g_clock_24 ? 1 : 0) + "\nallday=" + g_allday_minutes + "\ntouch_mode=" + g_touch_mode + "\n");
+	file_put_contents(settings_path(), "volume=" + g_volume + "\nclock24=" + (g_clock_24 ? 1 : 0) + "\nallday=" + g_allday_minutes + "\nparty=" + (g_party_auto ? 1 : 0) + "\ntouch_mode=" + g_touch_mode + "\n");
 	sound_master_volume = float(g_volume);
 }
 
@@ -151,6 +157,7 @@ void check_reminders(bool in_game) {
 }
 
 void ring_reminder(Reminder@ r, int64 occ) {
+	party_stop();
 	r.last_rung = occ;
 	r.snooze_until = 0;
 	g_book.save();
@@ -494,6 +501,8 @@ int day_menu(int dn) {
 		g_screen.cal_dn = dn;
 		Reminder@[] rs = g_book.on_day(dn);
 		for (uint i = 0; i < rs.length(); i++) m.add_item((rs[i].all_day() ? "All day" : time_text(rs[i].minutes)) + ": " + rs[i].text, "r" + i);
+		Party@[] ps = parties_on(dn);
+		for (uint i = 0; i < ps.length(); i++) m.add_item(celebrate_words(ps[i]), "p" + i);
 		m.add_item("Add a reminder on this day", "add");
 		Holiday@[] hs = holidays_on(dn);
 		for (uint i = 0; i < hs.length(); i++) m.add_item("About " + hs[i].name, "a" + i);
@@ -507,6 +516,10 @@ int day_menu(int dn) {
 		g_screen.cal_dn = -1;
 		if (c == "" || c == "back") return dn;
 		if (c == "add") add_reminder(dn);
+		else if (c == "p0" || c == "p1") {
+			Party@ p = ps[parse_int(c.substr(1))];
+			celebrate(p, speech_ms(p.hello), true);
+		}
 		else if (c == "goto") {
 			int to = pick_date(dn, "Go to");
 			if (to >= 0) return to;
@@ -526,15 +539,22 @@ int day_menu(int dn) {
 
 void calendar_view(int start) {
 	int dn = start;
-	string help = "Calendar. Left and Right arrows move a day, Up and Down a week, Page Up and Page Down a month. Home goes to today. Enter opens the day. S says the whole day. A adds a reminder on this day. Escape goes back.";
+	string help = "Calendar. Left and Right arrows move a day, Up and Down a week, Page Up and Page Down a month. Home goes to today. Enter opens the day. S says the whole day. A adds a reminder on this day. Stop on a holiday, and it may come to life. Escape goes back.";
 	if (system_is_mobile) help = "Calendar. Swipe left or right to move a day, up or down to move a week. Double tap to open the day, with more choices. Press Back to go back.";
 	say(help + " " + day_summary(dn), true);
 	clear_keys();
+	timer stay;         // how long you have been on this day
+	int stay_ms = 0;    // when its celebration starts, after the day is spoken
+	Party@[] waiting;   // celebrations of this day still to come
 	while (true) {
 		wait(5);
 		touch_monitor();
 		touch_release_simulated_keys();
 		check_reminders(false);
+		if (waiting.length() > 0 && !party_on() && stay.elapsed >= stay_ms) {
+			party_start(waiting[0]);
+			waiting.remove_at(0);
+		}
 		int was = dn;
 		int old_month = dn_month(dn);
 		if (key_pressed(KEY_LEFT)) dn--;
@@ -544,37 +564,55 @@ void calendar_view(int start) {
 		else if (key_pressed(KEY_PAGEUP)) dn = add_months(dn, -1);
 		else if (key_pressed(KEY_PAGEDOWN)) dn = add_months(dn, 1);
 		else if (key_pressed(KEY_HOME)) dn = today_dn();
-		else if (key_pressed(KEY_S) || key_pressed(KEY_SPACE)) say(day_summary(dn), true);
-		else if (key_pressed(KEY_F1)) say(help, true);
-		else if (key_pressed(KEY_A)) {
+		else if (key_pressed(KEY_S) || key_pressed(KEY_SPACE)) {
+			party_stop();
+			waiting.resize(0);
+			say(day_summary(dn), true);
+		}
+		else if (key_pressed(KEY_F1)) {
+			party_stop();
+			waiting.resize(0);
+			say(help, true);
+		} else if (key_pressed(KEY_A)) {
+			party_stop();
+			waiting.resize(0);
 			add_reminder(dn);
 			say(day_summary(dn), true);
 			clear_keys();
 			continue;
 		} else if (key_pressed(KEY_RETURN) || key_pressed(KEY_NUMPAD_ENTER)) {
+			party_stop();
+			waiting.resize(0);
 			dn = day_menu(dn);
 			say(day_summary(dn), true);
 			clear_keys();
 			continue;
 		} else if (back_pressed()) {
+			party_stop();
 			sfx("menu_close");
 			return;
 		}
 		float cx, cy;
 		if (g_screen.take_click(cx, cy)) {
+			party_stop();
+			waiting.resize(0);
 			dn = day_menu(dn);
 			say(day_summary(dn), true);
 			clear_keys();
 			continue;
 		}
 		if (dn != was) {
+			party_stop();
+			string words = day_brief(dn);
 			if (dn_month(dn) != old_month) {
 				sfx("month_move");
-				say(month_names[dn_month(dn) - 1] + " " + dn_year(dn) + ". " + day_brief(dn), true);
-			} else {
-				sfx(abs(dn - was) >= 7 ? "week_move" : "day_move");
-				say(day_brief(dn), true);
-			}
+				words = month_names[dn_month(dn) - 1] + " " + dn_year(dn) + ". " + words;
+			} else sfx(abs(dn - was) >= 7 ? "week_move" : "day_move");
+			say(words, true);
+			waiting.resize(0);
+			if (g_party_auto) waiting = parties_on(dn);
+			stay.restart();
+			stay_ms = speech_ms(words) + 300;
 			day_sound(dn);
 		}
 		g_screen.draw_calendar(dn, day_summary(dn));
@@ -608,6 +646,8 @@ void today_menu() {
 		g_screen.subheading = today_text();
 		Reminder@[] rs = g_book.on_day(today);
 		for (uint i = 0; i < rs.length(); i++) m.add_item((rs[i].all_day() ? "All day" : time_text(rs[i].minutes)) + ": " + rs[i].text, "r" + i);
+		Party@[] ps = parties_on(today);
+		for (uint i = 0; i < ps.length(); i++) m.add_item(celebrate_words(ps[i]), "p" + i);
 		m.add_item("Add a reminder for today", "add");
 		m.add_item("Tomorrow: " + day_summary(today + 1), "tomorrow");
 		m.add_item("Go back", "back");
@@ -615,6 +655,10 @@ void today_menu() {
 		g_screen.subheading = "";
 		if (c == "" || c == "back") return;
 		if (c == "add") add_reminder(today);
+		else if (c == "p0" || c == "p1") {
+			Party@ p = ps[parse_int(c.substr(1))];
+			celebrate(p, speech_ms(p.hello), true);
+		}
 		else if (c == "tomorrow") day_menu(today + 1);
 		else if (c.substr(0, 1) == "r") reminder_menu(rs[parse_int(c.substr(1))]);
 	}
@@ -695,12 +739,15 @@ void holidays_menu() {
 		int when = whens[parse_int(c)];
 		while (true) {
 			menu@ hm = make_menu(h.name + ", " + date_long(when) + ". " + h.about + nav_hint());
+			Party@ p = party_by_id(h.id);
+			if (@p != null) hm.add_item(celebrate_words(p), "party");
 			hm.add_item("Remind me every year", "remind");
 			hm.add_item("Show it on the calendar", "cal");
 			hm.add_item("Go back", "back");
 			string hc = run_menu(hm);
 			if (hc == "" || hc == "back") break;
-			if (hc == "remind") {
+			if (hc == "party") celebrate(p, speech_ms(p.hello), true);
+			else if (hc == "remind") {
 				Reminder r;
 				r.text = h.name;
 				r.start_dn = when;
@@ -724,6 +771,7 @@ void settings_menu() {
 		menu@ m = make_menu("Settings." + nav_hint());
 		m.add_item("Sound volume: " + (g_volume == 0 ? "loudest" : "" + g_volume), "volume");
 		m.add_item("Clock: " + (g_clock_24 ? "24 hour" : "12 hour, AM and PM"), "clock");
+		m.add_item("Holiday characters and fireworks: " + (g_party_auto ? "come by themselves" : "only when I choose Celebrate"), "party");
 		m.add_item("All-day reminders ring at " + time_text(g_allday_minutes), "allday");
 		if (!system_is_mobile) m.add_item("Touch screen: " + touch_mode_name(g_touch_mode), "touch");
 		if (system_is_mobile) m.add_item("Speech: " + speech_mode_name(g_speech_mode), "speech");
@@ -738,6 +786,7 @@ void settings_menu() {
 			string vc = run_menu(v);
 			if (vc != "") g_volume = parse_int(vc);
 		} else if (c == "clock") g_clock_24 = !g_clock_24;
+		else if (c == "party") g_party_auto = !g_party_auto;
 		else if (c == "allday") {
 			int t = pick_time(g_allday_minutes, false);
 			if (t >= 0) g_allday_minutes = t;
@@ -758,6 +807,8 @@ void help_menu() {
 		"This week reads the next 7 days, one day on each line. Enter opens a day.",
 		"Calendar: Left and Right move a day, Up and Down a week, Page Up and Page Down a month, Home goes to today. S says the whole day. A adds a reminder on that day. Enter opens a day.",
 		"Days with reminders ring a small bell as you move onto them. Holidays get a sparkle.",
+		"Holidays come to life on eleven days: fireworks on New Year's Day and the Fourth of July, hearts and Cupid's bow on Valentine's Day, a leprechaun on St. Patrick's Day, a jokester on April Fools' Day, the Easter Bunny, a mom on Mother's Day, a dad on Father's Day, a ghost, a vampire, a witch and a monster on Halloween, turkeys on Thanksgiving, and Santa Claus on Christmas.",
+		"They come when you sign in on the holiday, and when you stop on that day in the calendar. Any arrow key, Enter or Escape goes on. To hear one any time, choose Holidays this year, then the holiday, then Celebrate. In Settings you can stop them from coming by themselves.",
 		"Add a reminder: choose the words, or type your own. Then pick the day, the time or all day, how often it repeats, and whether to warn you early.",
 		"Find a reminder: type a word, and hear every reminder with that word in it.",
 		"When a reminder is due, a chime plays and the reminder is spoken. Choose Got it, or snooze it for 10 minutes or an hour.",
@@ -778,7 +829,13 @@ void help_menu() {
 bool main_menu() {
 	calendar c;
 	string greet = c.hour < 12 ? "Good morning" : (c.hour < 17 ? "Good afternoon" : "Good evening");
-	say(greet + ", " + g_player.name + ". " + today_text(), false);
+	string hello = greet + ", " + g_player.name + ". ";
+	if (g_party_auto && parties_on(today_dn()).length() > 0) {
+		say(hello, false);
+		celebrate_day(today_dn(), "Signed in as " + g_player.name + ". " + hello);
+		hello = "";
+	}
+	say(hello + today_text(), false);
 	wait(300);
 	google_auto_sync(true);
 	while (true) {

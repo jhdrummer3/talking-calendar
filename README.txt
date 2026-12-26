@@ -1,4 +1,4 @@
-Talking Calendar v1.0.0
+Talking Calendar v1.1.0
 A talking calendar and reminders, and nothing else to get in the way.
 It can merge your Google Calendar.
 For Windows, Linux and Sona, and Android.
@@ -17,6 +17,21 @@ WHAT IT DOES
   Got it, or snooze for 10 minutes or an hour.
 - Find a reminder: type a word and hear every reminder with it.
 - Holidays this year, with "Remind me every year".
+- Holidays come to life, with a sound and a picture:
+  New Year's Day and the Fourth of July: fireworks exploding.
+  Valentine's Day: hearts and Cupid's bow.
+  St. Patrick's Day: a leprechaun shouts Happy St. Patrick's Day.
+  April Fools' Day: a jokester yells April Fools.
+  Easter: the Easter Bunny says Happy Easter.
+  Mother's Day: a mom says Happy Mother's Day.
+  Father's Day: a dad says Happy Father's Day.
+  Halloween: a ghost, a vampire, a witch and a monster shout Happy Halloween.
+  Thanksgiving: turkeys gobble Happy Thanksgiving.
+  Christmas: Santa Claus says Merry Christmas.
+  They come when you sign in on that day, and when you stop on that day in
+  the calendar. To hear one any time, choose Holidays this year, then the
+  holiday, then Celebrate. An arrow key, Enter or Escape goes on. Settings can
+  stop them from coming by themselves.
 - Google Calendar: merge your Google Calendar events (see below).
 - Everyone signs in with their name, with a PIN if they want one, so each
   person has their own reminders and settings.
@@ -87,7 +102,9 @@ Your reminders stay.
 BUILD
 -----
 Sounds: nix-shell -p 'python3.withPackages(p: [p.numpy])' --run 'python3 tools/generate_sounds.py'
-Every sound is made from scratch: uncompressed 24-bit, 48,000 Hz WAV.
+Every menu sound is made from scratch: uncompressed 24-bit, 48,000 Hz WAV.
+Holiday sounds: tools/celebration_voices.py, then tools/make_celebrations.py.
+Holiday pictures: tools/make_pictures.py. See CREDITS.txt for who made what.
 Tests: nvgt tests/test_dates.nvgt and nvgt tests/test_google.nvgt
 Whole program, hidden test setup: see tests/linux_check.sh
 Linux: nvgt -c -plinux talking_calendar.nvgt, rename the result to
